@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas lucky draw</title>
+<meta name="claude:search" content="Festive lucky draw, raffle and random name picker, with a Secret Santa style gift exchange mode. Add names and prizes, press Draw, and lots whirl in a glass globe before the winner appears in giant lettering. Six festival themes change the whole scene, music, colours and fireworks: Christmas, New Year, Lunar New Year, Songkran, Halloween and Loy Krathong. Everything is drawn in animated ASCII characters.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=IBM+Plex+Mono:wght@500&family=Kanit:wght@800&family=Mountains+of+Christmas:wght@700&family=Righteous&family=Ma+Shan+Zheng&family=Pattaya&family=Creepster&family=Chonburi&family=Charmonman:wght@700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" aria-hidden="true"></canvas>
+
+  <button id="grip" aria-label="Show or hide the menu" aria-controls="bar"></button>
+  <header id="bar" class="on">
+    <h1 id="title">Christmas lucky draw</h1>
+    <nav>
+      <button id="sound" aria-pressed="true">Sound on</button>
+      <button id="full">Full screen</button>
+      <button id="theme" aria-haspopup="true" aria-expanded="false" aria-controls="fests">Theme</button>
+      <button id="open" aria-expanded="false" aria-controls="panel">Setup</button>
+    </nav>
+    <div id="fests" role="menu" aria-label="Festival theme" hidden></div>
+  </header>
+
+  <div id="over" aria-live="assertive"></div>
+
+  <ol id="board" hidden></ol>
+
+  <section id="hud" aria-label="Draw">
+    <p id="plain" hidden></p>
+    <div id="pick">
+      <button id="prev" aria-label="Previous prize">&lt;</button>
+      <p><strong id="prize"></strong><span id="sub"></span></p>
+      <button id="next" aria-label="Next prize">&gt;</button>
+    </div>
+    <div id="act">
+      <button id="go">Draw a winner</button>
+      <button id="back" hidden>Back</button>
+    </div>
+    <p id="hint"></p>
+  </section>
+</main>
+
+<aside id="panel" hidden aria-label="Draw setup">
+  <div id="tabs" role="tablist">
+    <button role="tab" id="t-names" aria-controls="p-names">Names <b></b></button>
+    <button role="tab" id="t-prizes" aria-controls="p-prizes">Prizes <b></b></button>
+    <button role="tab" id="t-log" aria-controls="p-log">Results <b></b></button>
+    <button id="shut" aria-label="Close setup">Close</button>
+  </div>
+
+  <section id="p-names" role="tabpanel" aria-labelledby="t-names">
+    <fieldset>
+      <legend>Draw type</legend>
+      <label><input type="radio" name="mode" id="m-lucky" value="lucky"><span>Lucky draw</span></label>
+      <label><input type="radio" name="mode" id="m-pair" value="pair"><span>Gift exchange</span></label>
+    </fieldset>
+    <label for="names">Names, one per line</label>
+    <textarea id="names" spellcheck="false" placeholder="Oliver&#10;Amelia&#10;Noah"></textarea>
+    <p id="note"></p>
+    <div class="row">
+      <label class="btn" for="file">Import .txt or .csv</label><input type="file" id="file" accept=".txt,.csv,text/plain,text/csv">
+      <button id="dedupe">Remove repeats</button>
+      <button id="wipe" data-ask="Press again to clear">Clear names</button>
+    </div>
+    <div id="opts">
+      <label class="check"><input type="checkbox" id="keep"><span>Winners can be drawn again</span></label>
+    </div>
+  </section>
+
+  <section id="p-prizes" role="tabpanel" aria-labelledby="t-prizes">
+    <div class="pair"><label for="spin">Spin time in seconds</label><input id="spin"></div>
+    <div class="pair" id="noprize"><label for="batch">Names per round</label><input id="batch"></div>
+    <p id="pnote">Prizes are drawn from top to bottom. Leave this empty to draw names only.</p>
+    <ol id="prizes"></ol>
+    <button id="add">Add a prize</button>
+  </section>
+
+  <section id="p-log" role="tabpanel" aria-labelledby="t-log">
+    <p id="none">No results yet. Press Draw to begin.</p>
+    <ol id="log"></ol>
+    <div class="row">
+      <button id="copy">Copy all results</button>
+      <button id="undo">Undo last</button>
+      <button id="reset" data-ask="Press again to start over">Start over</button>
+    </div>
+  </section>
+</aside>
+
+<script src="js/themes.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
