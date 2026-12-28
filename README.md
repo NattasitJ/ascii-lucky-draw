@@ -18,7 +18,7 @@ Open `index.html` in a browser; there is no build step and nothing to install.
 - Everything is saved in the browser's localStorage only.
 - The pointer lights the scene, stirs the snow and lake, and tips the globe. Click the globe, tree, sleigh, lake or sky.
 - Characters are sized so about 76,000 fill the screen, on a phone or a 4K TV. A slow device gets larger ones by itself.
-- Setup, Prizes: Spin time sets how many seconds the globe whirls (2 to 600) before the lot comes out; each prize has its own Names per round (1 to 50).
+- Setup, Prizes: each prize has its own Names per round (1 to 50) and Spin seconds (2 to 600), the time the globe whirls before the lot comes out. A gift exchange, or a draw without prizes, has one spin time of its own.
 - Fireworks take turns: star, forked spokes, round shell.
 - The menu bar slides in when the pointer nears the top edge (tap the small handle on a phone).
 - Pick a festival from Theme in the menu bar. Sample prizes change with it; your own names, prizes and results stay.

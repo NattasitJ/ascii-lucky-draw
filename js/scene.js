@@ -215,7 +215,6 @@ const Scene = (() => {
     L.ang = new Uint16Array(N); L.far = new Float32Array(N);
     for (let r = 0, n = 0; r < H; r++) for (let c = 0; c < W; c++, n++) { const x = (c - W / 2) * A, y = r - H * .4; L.ang[n] = (atan2(y, x) / TAU + 1) * 2048 % 2048; L.far[n] = max(0, 1 - hypot(x, y) / (H * .7) * .75) * .24; }
     if (textLines) text = S.letter(textLines, FONT, ...box());
-    clock.said = "";
   }
   const box = () => L.wide ? [.17, .62, .86] : [.2, .6, .92];
 
@@ -627,20 +626,6 @@ const Scene = (() => {
   /* ---------- timeline ---------- */
   const T = { launch: 5, shake: 5.85, open: 7.05 }; // the globe whirls until launch, then one lot flies out, shakes and opens
   const spinFor = s => { T.launch = s; T.shake = s + .85; T.open = s + 2.05; };
-  /* Seconds left to whirl, in lettering above the globe. */
-  const clock = { said: "", text: null };
-  function countdown() {
-    const n = ceil(T.launch - pt); if (n < 1) return;
-    const said = n < 60 ? "" + n : `${n / 60 | 0}:${("" + n % 60).padStart(2, "0")}`, { W, H, A } = S, mid = max(.075, (L.cy - L.R) / H - .085), half = L.wide ? .12 : .09;
-    if (said !== clock.said) { clock.said = said; clock.text = S.letter([said], "Kanit,sans-serif", mid - half, mid + half, L.wide ? .3 : .6); }
-    const c = clock.text, beat = 1 + .6 * exp((T.launch - pt - n) * 5);
-    const y0 = (c.r0 + c.r1) / 2, z = (c.r1 - c.r0) * 1.1 + 1;
-    for (let r = max(0, floor(y0 - z)); r < y0 + z; r++) for (let q = floor(W / 2 - z * 1.7 / A); q < W / 2 + z * 1.7 / A; q++) {
-      const i = r * W + q, k = .85 * ease((1 - hypot((q - W / 2) * A / 1.7, r - y0) / z) * 1.6); if (k > 0) { S.R[i] *= 1 - k; S.G[i] *= 1 - k; S.B[i] *= 1 - k; }
-    }
-    for (const p of c.shade) S.put(p.c, p.r, ":", TH.shade, .5);
-    for (const p of c.cells) S.put(p.c, p.r, p.k === 255 ? "#" : String.fromCharCode(p.k + 32), PAL.gold, min(1, .25 + p.s * .85) * beat);
-  }
   function go(name) { phase = name; pt = 0; }
   function openUp() {
     go("reveal"); Sound.win(); const { W, H } = S;
@@ -696,7 +681,6 @@ const Scene = (() => {
           const k = (t * .9 + i / 44) % 1, a = i * 2.4 + k * 5 + t, d = L.R * (1.05 + (1 - k) * 1.5);
           dot(L.cx + cos(a) * d / A, L.cy + sin(a) * d, (.25 + k * .5) * U, BRIGHT[i % 6], power * (k + .2));
         }
-        countdown();
         if (!risen && pt > T.launch - 2.3) { risen = 1; Sound.rise(T.launch - pt); }
       } else {
         const k = ease((pt - T.launch) / .85), big = min(H * .27, L.hw * .72), sh = ease((pt - T.shake) / (T.open - T.shake));
@@ -724,12 +708,12 @@ const Scene = (() => {
     if (!L.quiet) S.present(t, ground);
   }
 
-  let last = 0, kick = 0, held = "";
+  let last = 0, kick = 0;
   function frame(now) {
     const raw = (now - last) / 1000; last = now;
     if (still) {
-      // reduced motion: the picture holds still while the set time runs, only the countdown changes
-      if (phase === "charge") { pt += raw; if (pt >= T.launch) openUp(); if (kick || "" + ceil(T.launch - pt) !== held) { held = "" + ceil(T.launch - pt); kick = 1; } }
+      // reduced motion: the picture holds still while the set time runs
+      if (phase === "charge") { pt += raw; if (pt >= T.launch) { openUp(); kick = 1; } }
       if (kick) { kick = 0; step(.0001); }
     } else {
       if (phase === "charge") pt += max(0, raw - .05); // keep to the clock when frames are slow or the tab was hidden
@@ -760,7 +744,7 @@ const Scene = (() => {
     setCount(n) { setCount(n); kick = 1; },
     /* secs: how long the globe whirls before the lot comes out. No lines: the page shows the names itself. */
     draw(lines, done, secs) {
-      spinFor(secs); risen = 0; held = clock.said = "";
+      spinFor(secs); risen = 0;
       textLines = lines.length ? lines : null; text = textLines && S.letter(lines, FONT, ...box()); onReveal = done;
       cap = { col: BRIGHT[random() * 6 | 0] }; tickAt = 0; knocked = 0; kick = 1;
       go("charge");

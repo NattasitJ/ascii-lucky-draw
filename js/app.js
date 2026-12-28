@@ -4,7 +4,7 @@
   const SAMPLE = "Oliver,Amelia,Noah,Isla,Leo,Freya,Theo,Clara,Hugo,Maya,Felix,Ruby,Jasper,Nora,Arthur,Ivy,Miles,Stella,Oscar,Hazel,Finn,Alice,Ezra,Holly".split(",").join("\n");
   let st = {
     fest: "christmas", mode: "lucky", names: SAMPLE, sample: true, batch: 1, spin: 5, keep: false, sound: true, cur: "p1", nextId: 5,
-    prizes: [{ id: "p1", name: "Christmas hamper", qty: 5, per: 1 }, { id: "p2", name: "Gift voucher", qty: 3, per: 1 }, { id: "p3", name: "Wireless earbuds", qty: 2, per: 1 }, { id: "p4", name: "Weekend getaway", qty: 1, per: 1 }],
+    prizes: [{ id: "p1", name: "Christmas hamper", qty: 5, per: 1, spin: 5 }, { id: "p2", name: "Gift voucher", qty: 3, per: 1, spin: 5 }, { id: "p3", name: "Wireless earbuds", qty: 2, per: 1, spin: 5 }, { id: "p4", name: "Weekend getaway", qty: 1, per: 1, spin: 5 }],
     log: [], pairs: null, done: 0
   };
   let th = Themes.get(), shown = null, tab = "names", said = "";
@@ -57,7 +57,7 @@
       const ps = named(), i = ps.findIndex(p => p.id === st.cur);
       if (!pair() && i >= 0 && !left(ps[i])) { const nx = [...ps.slice(i + 1), ...ps.slice(0, i)].find(left); if (nx) st.cur = nx.id; }
       save(); render(); board();
-    }, st.spin);
+    }, pl.p ? pl.p.spin : st.spin);
     render();
   }
   function back() { shown = null; said = ""; Scene.close(); render(); }
@@ -99,7 +99,9 @@
     $("names").readOnly = lock; $("dedupe").disabled = lock || !dup; $("wipe").disabled = lock || !all.length; $("file").disabled = lock;
     for (const id of ["m-lucky", "m-pair"]) $(id).disabled = busy;
     $("note").textContent = lock ? "Names are locked while matching is under way. Start over in Results to edit them." : `${all.length} ${all.length === 1 ? "name" : "names"}${dup ? `, ${dup} repeated. Each repeat is an extra chance to win.` : ""}`;
-    $("opts").hidden = pair(); $("noprize").hidden = !!named().length; $("keep").checked = st.keep;
+    $("opts").hidden = pair(); $("noprize").hidden = pair() || !!named().length; $("allspin").hidden = !pair() && !!named().length;
+    $("allspin").firstElementChild.textContent = pair() ? "Gift exchange spin time in seconds" : "Spin time in seconds";
+    $("keep").checked = st.keep;
     st.prizes.forEach(p => { const s = $("left-" + p.id); if (s) s.textContent = `${used(p)} of ${p.qty} won`; });
     $("none").hidden = !!log.length;
     const li = log.map((e, i) => { const l = document.createElement("li"), n = document.createElement("i"), b = document.createElement("strong"); n.textContent = i + 1; b.textContent = e.a; l.append(n, b); if (e.b) { const s = document.createElement("span"); s.textContent = e.b; l.append(s); } return l; });
@@ -123,12 +125,12 @@
   }
   function prizes() {
     $("prizes").replaceChildren(...st.prizes.map(p => {
-      const l = document.createElement("li"), n = document.createElement("input"), q = num(p, "qty", "Quantity"), r = num(p, "per", "Names per round"), x = document.createElement("button"), s = document.createElement("small");
+      const l = document.createElement("li"), n = document.createElement("input"), q = num(p, "qty", "Quantity"), r = num(p, "per", "Names per round"), v = num(p, "spin", "Spin seconds"), x = document.createElement("button"), s = document.createElement("small");
       n.type = "text"; n.id = "name-" + p.id; n.value = p.name; n.placeholder = "Prize name"; n.setAttribute("aria-label", "Prize name");
       x.textContent = "Del"; x.setAttribute("aria-label", `Delete ${p.name}`); s.id = "left-" + p.id;
       n.oninput = () => { p.name = n.value; st.sample = false; commit(); };
       x.onclick = () => { st.prizes = st.prizes.filter(o => o !== p); prizes(); commit(); $("add").focus(); };
-      l.append(n, x, q, r, s); return l;
+      l.append(n, x, q, r, v, s); return l;
     }));
   }
   /* Dress the whole page for a festival. Sample prizes change with it; prizes you typed stay. */
@@ -168,8 +170,9 @@
   function start(d) {
     let old = d?.st; if (!old) try { old = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable */ }
     if (old && Array.isArray(old.prizes) && Array.isArray(old.log) && typeof old.names === "string") st = { ...st, ...old };
-    for (const p of st.prizes) p.per = whole(p.per || st.batch, "per");
-    st.spin = whole(st.spin, "spin"); st.batch = whole(st.batch, "batch");
+    st.spin = whole(st.spin, "spin");
+    for (const p of st.prizes) { p.per = whole(p.per || st.batch, "per"); p.spin = whole(p.spin || st.spin, "spin"); }
+    st.batch = whole(st.batch, "batch");
     if (d?.tab) tab = d.tab;
     $("fests").replaceChildren(...Themes.list.map(f => {
       const b = document.createElement("button"), s = document.createElement("span"); b.value = f.id; b.id = "fest-" + f.id; b.setAttribute("role", "menuitemradio");
@@ -209,7 +212,7 @@
     };
     bind($("batch"), () => st, "batch"); bind($("spin"), () => st, "spin");
     $("keep").onchange = e => { st.keep = e.target.checked; commit(); };
-    $("add").onclick = () => { const id = "p" + st.nextId++; st.prizes.push({ id, name: "", qty: 1, per: 1 }); prizes(); commit(); $("name-" + id).focus(); };
+    $("add").onclick = () => { const id = "p" + st.nextId++; st.prizes.push({ id, name: "", qty: 1, per: 1, spin: 5 }); prizes(); commit(); $("name-" + id).focus(); };
     $("copy").onclick = e => { const b = e.currentTarget; navigator.clipboard.writeText(results().map((r, i) => `${i + 1}. ${r.a}${r.b ? ` - ${r.b}` : ""}`).join("\n")).then(() => say(b, "Copied"), () => say(b, "Copy was blocked")); };
     $("undo").onclick = () => { if (pair()) { if (--st.done <= 0) { st.done = 0; st.pairs = null; } } else { const e = st.log.pop(); if (e?.id) st.cur = e.id; } if (shown) back(); commit(); };
     twice($("reset"), () => { if (pair()) { st.pairs = null; st.done = 0; } else { st.log = []; st.cur = st.prizes[0]?.id; } if (shown) back(); commit(); });
